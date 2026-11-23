@@ -112,6 +112,12 @@ Quick Look thumbnails and the Typst output was checked by rendered PNG pages.
   `gb7714-bilingual` engine; `metadata.typ` selects GB/T 7714—2025 by default,
   while the previous manual `items` fallback remains available for small static
   lists.
+- citegeist turns BibTeX `--` into an en dash (`–`) while parsing. Because the
+  Latin fonts are declared with `covers: "latin-in-cjk"`, that en dash falls back
+  to the CJK font and renders at full width, so the renderers normalize both `--`
+  and `–` in page ranges to `-`. Dashes inside titles are kept as written in the
+  `.bib` file: use `—` for Chinese standard numbers and English em dashes, and
+  `-` for English compound words.
 - Typst automatically inserts CJK/Latin spacing in mixed Chinese-number text.
   It is disabled for thesis headings and the TOC so `第1章` matches the DOCX
   instead of rendering as `第 1 章`.
