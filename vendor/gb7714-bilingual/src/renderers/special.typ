@@ -60,7 +60,7 @@
   let year = (
     _date-year(date, fallback: str(f.at("year", default: ""))) + year-suffix
   )
-  let pages = f.at("pages", default: "").replace("--", "-")
+  let pages = f.at("pages", default: "").replace("--", "-").replace("–", "-")
   let mark = f.at("_resolved_mark", default: none)
   let medium = f.at("_resolved_medium", default: none)
   let type-id = render-type-id(

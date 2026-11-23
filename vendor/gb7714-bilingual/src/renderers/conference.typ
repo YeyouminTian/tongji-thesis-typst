@@ -39,7 +39,7 @@
     if booktitle-field != "" { booktitle-field } else { eventtitle }
   }
   let year = str(f.at("year", default: "")) + year-suffix
-  let pages = f.at("pages", default: "").replace("--", "-")
+  let pages = f.at("pages", default: "").replace("--", "-").replace("–", "-")
   let address = f.at("address", default: f.at("location", default: ""))
   let publisher = f.at("publisher", default: f.at("organization", default: ""))
   let url = f.at("url", default: "")
