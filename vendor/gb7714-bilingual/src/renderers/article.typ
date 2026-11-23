@@ -30,7 +30,7 @@
   let year = str(f.at("year", default: "")) + year-suffix
   let volume = f.at("volume", default: "")
   let number = f.at("number", default: f.at("issue", default: ""))
-  let pages = f.at("pages", default: "").replace("--", "-")
+  let pages = f.at("pages", default: "").replace("--", "-").replace("–", "-")
   let doi = f.at("doi", default: "")
   let url = f.at("url", default: "")
   let mark = f.at("_resolved_mark", default: none)

@@ -27,7 +27,7 @@
   let patent-number = f.at("number", default: f.at("call-number", default: ""))
   let year = str(f.at("year", default: "")) + year-suffix
   let date = f.at("date", default: f.at("issued", default: year))
-  let pages = f.at("pages", default: "").replace("--", "-")
+  let pages = f.at("pages", default: "").replace("--", "-").replace("–", "-")
   let url = f.at("url", default: "")
   let mark = f.at("_resolved_mark", default: none)
   let medium = f.at("_resolved_medium", default: none)
