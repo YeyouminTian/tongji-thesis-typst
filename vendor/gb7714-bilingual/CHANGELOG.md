@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `mark = {A}` now resolves to archive rather than preprint; 2025 preprints use `PP`
 - Numeric 2025 entries without a responsible person start from the title instead of inserting `佚名`
+- Page ranges written as `--` now render as `-` even though citegeist has already turned them into an en dash (`–`) while parsing; previously the en dash fell back to the CJK font under `latin-in-cjk` coverage and rendered at full width
 
 ## [0.2.3] - 2026-03-27
 
