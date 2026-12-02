@@ -26,69 +26,50 @@
   value.trim().replace("{", "").replace("}", "")
 }
 
-#let _brace-depth(value) = {
-  value.clusters().filter(it => it == "{").len() - value.clusters().filter(it => it == "}").len()
+// 截取字段值：从左花括号之后开始，按花括号配对读到与之匹配的右花括号为止。
+#let _braced-value(text) = {
+  let depth = 0
+  let value = ""
+  for ch in text.clusters() {
+    if ch == "{" {
+      depth += 1
+    } else if ch == "}" {
+      if depth == 0 { break }
+      depth -= 1
+    }
+    value += ch
+  }
+  value
 }
 
-#let _field-value-start(line) = {
-  let opening = line.position("{")
-  if opening == none {
-    return ""
-  }
-  line.slice(opening + 1)
-}
-
-#let _strip-field-ending(value) = {
-  let result = value.trim()
-  if result.ends-with(",") {
-    result = result.slice(0, result.len() - 1).trim()
-  }
-  if result.ends-with("}") {
-    result = result.slice(0, result.len() - 1).trim()
-  }
-  result
-}
-
+/// 读取 .bib 原文中的展示字段（题名、刊名等），保留 BibTeX 原文的大小写。
+/// 以条目为单位扫描，字段可以各占一行，也可以整条写在同一行；
+/// 只认行首字段时，单行条目会退回 citegeist 的小写化结果（GPS、SVM 等缩写被改成小写）。
 #let _extract-raw-display-fields(bib-content) = {
   let fields-by-key = (:)
-  let current-key = none
-  let current-field = none
-  let current-value = ""
-  let depth = 0
+  let headers = bib-content.matches(
+    regex("(?m)^\\s*@[A-Za-z]+\\s*\\{\\s*([^,\\s]+)\\s*,"),
+  )
 
-  for line in bib-content.split("\n") {
-    let entry = line.match(regex("^\\s*@[^{]+\\{\\s*([^,]+)"))
-    if entry != none {
-      current-key = entry.captures.first().trim()
-      fields-by-key.insert(current-key, (:))
-      current-field = none
-      current-value = ""
-      depth = 0
+  for (i, header) in headers.enumerate() {
+    let body-end = if i + 1 < headers.len() {
+      headers.at(i + 1).start
+    } else {
+      bib-content.len()
     }
-
-    if current-key != none and current-field == none {
-      let field = line.match(regex("^\\s*([A-Za-z]+)\\s*=\\s*\\{"))
-      if field != none {
-        let name = lower(field.captures.first())
-        if name in _raw-display-fields {
-          current-field = name
-          current-value = _field-value-start(line)
-          depth = _brace-depth(current-value)
-        }
+    let body = bib-content.slice(header.end, body-end)
+    let fields = (:)
+    for field in body.matches(regex("(?:^|[\\s,{])([A-Za-z]+)\\s*=\\s*\\{")) {
+      let name = lower(field.captures.first())
+      if name in _raw-display-fields and name not in fields {
+        let value = _braced-value(body.slice(field.end))
+        fields.insert(
+          name,
+          _strip-protection-braces(value.replace(regex("\\s*\\n\\s*"), " ")),
+        )
       }
-    } else if current-field != none {
-      current-value += " " + line.trim()
-      depth += _brace-depth(line)
     }
-
-    if current-key != none and current-field != none and depth <= -1 {
-      let fields = fields-by-key.at(current-key, default: (:))
-      fields.insert(current-field, _strip-protection-braces(_strip-field-ending(current-value)))
-      fields-by-key.insert(current-key, fields)
-      current-field = none
-      current-value = ""
-      depth = 0
-    }
+    fields-by-key.insert(header.captures.first().trim(), fields)
   }
 
   fields-by-key

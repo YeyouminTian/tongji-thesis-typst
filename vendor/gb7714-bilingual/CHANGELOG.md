@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `mark = {A}` now resolves to archive rather than preprint; 2025 preprints use `PP`
 - Numeric 2025 entries without a responsible person start from the title instead of inserting `佚名`
 - Page ranges written as `--` now render as `-` even though citegeist has already turned them into an en dash (`–`) while parsing; previously the en dash fell back to the CJK font under `latin-in-cjk` coverage and rendered at full width
+- Online-carrier entries (explicit `medium = {OL}`, plus 2025 preprints and datasets, which default to `/OL`) now always print the access path; `show-url: false` only hides URLs of print-carrier entries. Previously `[PP/OL]` and `[J/OL]` entries rendered without the URL that GB/T 7714 requires for online resources
+- Raw display fields (`title`, `journal`, `booktitle`, …) are now read per entry by brace matching, so entries written on a single line also keep the BibTeX case; previously only fields starting a line were read, and single-line entries fell back to citegeist's lower-cased titles (e.g. `GPS`, `SVM`, `GPT-4V` rendered as `gps`, `svm`, `Gpt-4v`)
+- Website/webpage entries now end with a full stop after the URL (and after the DOI when shown), matching the access-path format of the other online types
 
 ## [0.2.3] - 2026-03-27
 
