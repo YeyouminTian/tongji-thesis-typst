@@ -91,10 +91,11 @@
     result = result.trim(".") + "." + date-part
   }
 
-  // URL（网页文献的关键信息，可点击链接）
+  // URL（网页文献的关键信息，可点击链接）；获取和访问路径后以句号结束，
+  // 与 append-access-info 处理的 [PP/OL]、[J/OL] 等在线文献保持一致。
   if url != "" {
     let url-link = link(url, url)
-    result = [#result. #url-link]
+    result = [#result. #url-link.]
   }
 
   // DOI
@@ -106,7 +107,7 @@
   )
   if config.show-doi and doi != "" and not doi-already-in-url {
     let doi-link = link("https://doi.org/" + doi, [DOI: #doi])
-    result = [#result #doi-link]
+    result = [#result #doi-link.]
   }
 
   // 确保以句号结尾

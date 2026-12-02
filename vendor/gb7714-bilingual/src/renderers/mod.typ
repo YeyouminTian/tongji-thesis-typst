@@ -204,12 +204,21 @@
     entry-with-type.fields.insert("_resolved_medium", medium)
   }
 
+  // 载体为 OL 的电子资源（显式 medium = {OL}，以及 2025 版默认在线的预印本、数据集）
+  // 必须著录获取和访问路径。入口的 show-url: false 只用于隐藏印刷型文献的 URL，
+  // 不作用于这类条目，否则会排出缺少访问路径的 [PP/OL]、[J/OL]。
+  let is-online = (
+    (medium != none and upper(medium) == "OL")
+      or (version == "2025" and entry-type in ("preprint", "dataset"))
+  )
+  let entry-config = if is-online { (..config, show-url: true) } else { config }
+
   renderer(
     entry-with-type,
     lang,
     year-suffix: year-suffix,
     style: style,
     version: version,
-    config: config,
+    config: entry-config,
   )
 }

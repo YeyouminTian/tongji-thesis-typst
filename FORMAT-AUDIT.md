@@ -118,6 +118,12 @@ Quick Look thumbnails and the Typst output was checked by rendered PNG pages.
   and `–` in page ranges to `-`. Dashes inside titles are kept as written in the
   `.bib` file: use `—` for Chinese standard numbers and English em dashes, and
   `-` for English compound words.
+- The thesis entry sets `show-url: false` to keep URLs off print-carrier
+  entries, but GB/T 7714 requires the access path for online resources, so
+  entries with an `OL` carrier (explicit `medium = {OL}`, and 2025 preprints and
+  datasets) always print the URL and access date; webpage entries end with a
+  full stop after the URL. Title and journal case is read from the raw `.bib`
+  per entry, so single-line entries keep their case as written.
 - Typst automatically inserts CJK/Latin spacing in mixed Chinese-number text.
   It is disabled for thesis headings and the TOC so `第1章` matches the DOCX
   instead of rendering as `第 1 章`.
