@@ -56,7 +56,24 @@
   set heading(numbering: heading-numbering)
   show: el.default-enum-list
   show heading: i-figured.reset-counters
-  show math.equation.where(block: true): i-figured.show-equation.with(numbering: "(1-1)")
+  // 图、表、公式按“章号.序号”编号，与同济写作参考示例一致（图3.2、式（3.2））；
+  // 附录标题不编号，附录内改用附录字母（表D.1），不沿用最后一章的章号。
+  let _number-prefix(loc) = {
+    let appendix-number = counter("appendix").at(loc).at(0, default: 0)
+    if appendix-number > 0 {
+      numbering("A", appendix-number)
+    } else {
+      str(counter(heading).at(loc).at(0, default: 0))
+    }
+  }
+  let _item-numbering(loc, wrap: n => n) = {
+    let prefix = _number-prefix(loc)
+    (..nums) => wrap(prefix + "." + str(nums.pos().last()))
+  }
+  show math.equation.where(block: true): it => i-figured.show-equation(
+    it,
+    numbering: _item-numbering(it.location(), wrap: n => "(" + n + ")"),
+  )
   set figure(gap: 6pt)
   show figure.where(kind: table): set figure(gap: 12pt)
   show figure.where(kind: table): set figure.caption(position: top)
@@ -77,7 +94,7 @@
         above: rhythm.body-spacing + if kind-name == "table" { _caption-before } else { 0pt },
         below: rhythm.body-spacing + if kind-name == "table" { 0pt } else { _caption-after },
       )[
-        #i-figured.show-figure(it, numbering: "1-1")
+        #i-figured.show-figure(it, numbering: _item-numbering(it.location()))
       ]
     }
   }
@@ -112,14 +129,12 @@
       if supplement == none {
         it
       } else {
-        let heading-numbers = counter(heading).at(element.location())
         let figured-kind = "i-figured-" + repr(element.kind)
         let figure-numbers = counter(figure.where(kind: figured-kind)).at(element.location())
-        let chapter_number = heading-numbers.at(0, default: 0)
         // The counter value at the original figure location is the value
         // before i-figured steps the rewritten figure counter.
         let item_number = figure-numbers.at(0, default: 0) + 1
-        let ref_number = str(chapter_number) + "-" + str(item_number)
+        let ref_number = _number-prefix(element.location()) + "." + str(item_number)
         text(font: fonts.song + fonts.en, size: size.xiaosi, cjk-latin-spacing: none)[#supplement #ref_number]
       }
     }

@@ -85,7 +85,7 @@ Fonts are defined in `utils/typography.typ`:
 
 ### Numbering
 - Uses `i-figured` package for chapter-aware figure/table/equation numbering
-- Figures: "图 2-1", Tables: "表 2-1", Equations: "(2-1)"
+- Figures: "图 2.1", Tables: "表 2.1", Equations: "(2.1)" (chapter.item, as in the Tongji sample); inside appendices the appendix letter replaces the chapter number ("表 A.1")
 - Inline `@fig:` / `@tbl:` references are handled by the template `show ref` rule so body references match captions and render with body font/size
 
 ## Common Tasks

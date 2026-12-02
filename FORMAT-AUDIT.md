@@ -85,7 +85,7 @@ Quick Look thumbnails and the Typst output was checked by rendered PNG pages.
 | Paragraph boundary | Word before/after 0pt | Typst uses `body-spacing: body-leading`; this is not extra Word paragraph spacing, it keeps the paragraph boundary on the same 20pt baseline rhythm as normal line breaks | Matched |
 | Figure caption | Songti 10.5pt centered, 6pt before, 12pt after, one-character gap between number and title | native `figure(...)` with `i-figured`; component-to-body spacing is additive with `body-spacing` | Matched |
 | Table caption | Songti 10.5pt centered, 6pt before, 12pt after, one-character gap between number and title | `figure(table(...), caption: ...)`; body-to-caption spacing is `body-spacing + 6pt`, caption-to-table gap is 12pt | Matched |
-| Equation numbering | Formula centered, number right aligned and chapter-aware | block math equations are handled by `i-figured.show-equation` | Matched |
+| Equation numbering | Formula centered, number right aligned and chapter-aware, e.g. （3.2） in the Tongji sample | block math equations are handled by `i-figured.show-equation`, numbered `(chapter.item)`; appendix equations use the appendix letter | Matched |
 
 ## Back Matter
 
@@ -132,3 +132,7 @@ Quick Look thumbnails and the Typst output was checked by rendered PNG pages.
   those pages and keeps the layout editable.
 - Figure, table, and formula numbering use `i-figured`, following the structure
   of `modern-nju-thesis` while retaining Tongji caption and equation formatting.
+  Numbers use the chapter.item form of the Tongji sample (图3.2, （3.2）), and
+  cross-references are built the same way. Appendix headings are unnumbered, so
+  items inside an appendix use the appendix letter (表A.1) instead of inheriting
+  the last chapter number.

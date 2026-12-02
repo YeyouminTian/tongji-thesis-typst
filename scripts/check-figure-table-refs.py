@@ -53,7 +53,7 @@ def render_text() -> str:
 def main() -> int:
     text = re.sub(r"\s+", " ", render_text())
     failures = []
-    for expected in ("章节引用 第 1 章", "图引用 图 1-1", "表引用 表 1-1", "完整检验结果见附录A"):
+    for expected in ("章节引用 第 1 章", "图引用 图 1.1", "表引用 表 1.1", "完整检验结果见附录A"):
         if expected not in text:
             failures.append(expected)
 
