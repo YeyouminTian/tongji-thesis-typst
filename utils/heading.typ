@@ -1,4 +1,8 @@
 #import "typography.typ": fonts
+#import "text.typ": fake-bold-stroke
+
+// 标题编号与题名之间“空一个字符”：示例中是一个半角空格，即标题字号的 0.5em。
+#let heading-number-gap = h(0.5em)
 
 #let chapter-state = state("chapter-number", 0)
 #let appendix-supplement = [附录]
@@ -51,12 +55,15 @@
   }
 }
 
-#let heading-number-run(number) = {
-  text(font: fonts.hei-strict, size: 1.04em, baseline: 0.1em, cjk-latin-spacing: none)[#number]
+// 编号数字用黑体本身的数字（不回退到 Arial），并略放大、下移以与中文字面对齐。黑体没有粗体字重，
+// 加粗的章标题需要像中文一样描边，否则“第 1 章”里的数字会比汉字细。
+#let heading-number-run(number, bold: false) = {
+  let run = text(font: fonts.hei-strict, size: 1.04em, baseline: 0.1em, weight: "regular", cjk-latin-spacing: none)[#number]
+  if bold { text(stroke: fake-bold-stroke, run) } else { run }
 }
 
-#let heading-number-text(parts) = {
-  [#text(font: fonts.hei-strict, cjk-latin-spacing: none)[#parts.prefix]#heading-number-run(parts.number)#text(font: fonts.hei-strict, cjk-latin-spacing: none)[#parts.suffix]]
+#let heading-number-text(parts, bold: false) = {
+  [#text(font: fonts.hei-strict, cjk-latin-spacing: none)[#parts.prefix]#heading-number-run(parts.number, bold: bold)#text(font: fonts.hei-strict, cjk-latin-spacing: none)[#parts.suffix]]
 }
 
 #let heading-text(it) = {
@@ -64,7 +71,7 @@
     if is-appendix-heading(it) {
       context {
         let nums = counter("appendix").at(it.location())
-        [#appendix-number-text(nums)#h(0.3em)#it.body]
+        [#appendix-number-text(nums)#heading-number-gap#it.body]
       }
     } else {
       it.body
@@ -74,9 +81,9 @@
       let parts = heading-number-parts(it.level, counter(heading).get())
       if it.level == 4 {
         // 四级标题使用宋体编号，与标题正文字体一致
-        [#text(font: fonts.song, cjk-latin-spacing: none)[#parts.prefix#parts.number#parts.suffix]#h(0.3em)#it.body]
+        [#text(font: fonts.song, cjk-latin-spacing: none)[#parts.prefix#parts.number#parts.suffix]#heading-number-gap#it.body]
       } else {
-        [#heading-number-text(parts)#h(0.3em)#it.body]
+        [#heading-number-text(parts, bold: it.level == 1)#heading-number-gap#it.body]
       }
     }
   }
@@ -92,7 +99,7 @@
       let nums = counter("appendix").at(h.location())
       let number = appendix-number-text(nums)
       if number != [] {
-        [#number #h.body]
+        [#number#heading-number-gap#h.body]
       } else {
         h.body
       }
@@ -100,7 +107,7 @@
       let nums = counter(heading).at(h.location())
       let number = format-heading-number(1, nums)
       if h.numbering != none and number != [] {
-        [#number #h.body]
+        [#number#heading-number-gap#h.body]
       } else {
         h.body
       }

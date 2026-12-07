@@ -47,7 +47,7 @@
 }
 
 #let chinese-cover(info) = {
-  page-style(numbering: none, header: none)[
+  page-style(numbering: none, header: none, top-margin: 2.54cm)[
     #set par(first-line-indent: rhythm.no-indent, leading: rhythm.cover-leading, spacing: rhythm.no-spacing, justify: false)
 
     #v(1.16cm)
@@ -112,7 +112,7 @@
 }
 
 #let english-cover(info) = {
-  page-style(numbering: none, header: none)[
+  page-style(numbering: none, header: none, top-margin: 2.54cm)[
     #set par(first-line-indent: rhythm.no-indent, leading: rhythm.cover-leading, spacing: rhythm.no-spacing, justify: false)
 
     #v(0.1cm)

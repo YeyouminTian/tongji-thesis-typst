@@ -1,5 +1,5 @@
 #import "document.typ": page-style
-#import "../utils/heading.typ": chapter-state
+#import "../utils/heading.typ": chapter-state, heading-number-gap
 
 #let frontmatter(body) = {
   counter(page).update(1)
@@ -25,12 +25,10 @@
     let new-chapter = if current-nums.len() > 0 { current-nums.at(0) + 1 } else { 1 }
     chapter-state.update(new-chapter)
   }
-  page-style(numbering: "1", top-margin: 2.868cm, header-ascent: 0.338cm, header: context {
-    [第 #str(chapter-state.get()) 章#h(1em)#title]
+  page-style(numbering: "1", header: context {
+    [第 #str(chapter-state.get()) 章#heading-number-gap#title]
   })[
-    #v(16.3pt)
     #heading(level: 1)[#title]#if label != none { label }
-    #v(8.9pt)
     #body
   ]
 }

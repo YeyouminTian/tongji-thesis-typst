@@ -53,8 +53,9 @@ def render_text() -> str:
 def main() -> int:
     text = re.sub(r"\s+", " ", render_text())
     failures = []
-    for expected in ("章节引用 第 1 章", "图引用 图 1.1", "表引用 表 1.1", "完整检验结果见附录A"):
-        if expected not in text:
+    # 正文开启了中西文自动间距（cjk-latin-spacing），“附录A”在 PDF 文本里可能带一个空格。
+    for expected in ("章节引用 第 1 章", "图引用 图 1\\.1", "表引用 表 1\\.1", "完整检验结果见附录 ?A"):
+        if not re.search(expected, text):
             failures.append(expected)
 
     print(text)

@@ -11,7 +11,8 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 PDF = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 PAGE = int(sys.argv[2] if len(sys.argv) > 2 else "2")
-EXPECTED_GAP_PT = 8.0
+# Measured with this script on page 13 of 同济大学研究生学位论文写作参考示例.pdf.
+EXPECTED_GAP_PT = 5.44
 TOLERANCE_PT = 1.0
 DPI = 144
 

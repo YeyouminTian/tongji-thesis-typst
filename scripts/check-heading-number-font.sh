@@ -8,7 +8,7 @@ if ! grep -Fq '  hei-strict: ("Source Han Sans SC", "Source Han Sans", "Noto San
   exit 1
 fi
 
-if ! grep -Eq 'text\(font: fonts\.hei-strict, size: 1\.04em, baseline: 0\.[0-9]+em, cjk-latin-spacing: none\)\[#number\]' "$ROOT/utils/heading.typ"; then
+if ! grep -Eq 'text\(font: fonts\.hei-strict, size: 1\.04em, baseline: 0\.[0-9]+em, (weight: "regular", )?cjk-latin-spacing: none\)\[#number\]' "$ROOT/utils/heading.typ"; then
   echo "heading numeric runs must use strict Heiti with size and baseline compensation" >&2
   exit 1
 fi

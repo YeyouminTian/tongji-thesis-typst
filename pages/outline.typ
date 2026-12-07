@@ -1,6 +1,6 @@
 #import "../layouts/document.typ": page-style
 #import "../utils/typography.typ": fonts, size, rhythm
-#import "../utils/heading.typ": appendix-number-text, format-heading-number, is-appendix-heading
+#import "../utils/heading.typ": appendix-number-text, format-heading-number, is-appendix-heading, heading-number-gap
 
 #let outline(depth: 3) = context {
   let elements = query(heading.where(outlined: true))
@@ -44,26 +44,22 @@
       []
     }
 
-    block(width: 100%, above: 0pt, below: 3pt)[
+    // 目录行距 18 磅：行框 12pt + 条目间距 6pt。编号与题名间空半角空格，引导点紧接题名、
+    // 每 0.5em 一个点（同示例中宋体半角句点的步距）。
+    let number-run = if heading-number != [] { link(el.location(), heading-number + heading-number-gap) } else { [] }
+    block(width: 100%, above: 0pt, below: rhythm.toc-leading)[
       #set text(font: fonts.song + fonts.en, size: size.xiaosi, top-edge: 0.7em, bottom-edge: -0.3em)
       #set par(first-line-indent: rhythm.no-indent, leading: rhythm.toc-leading, spacing: rhythm.no-spacing, justify: false)
-      #h(indent)
-      #if heading-number != [] {
-        link(el.location(), [ ] + heading-number + [ ])
-      }
-      #link(el.location(), el.body)
-      #box(width: 1fr, inset: (x: 0.25em), repeat([.], gap: 0.15em))
-      #link(el.location(), page-label)
+      #h(indent)#number-run#link(el.location(), el.body)#box(width: 1fr, repeat([.], gap: 0.25em))#h(0.25em)#link(el.location(), page-label)
     ]
   }
 }
 
 #let table-of-contents() = {
-  page-style(numbering: "I", header: [目录], top-margin: 3.459cm, header-ascent: 0.929cm, footer-descent: 0.69cm)[
-    // Page-top heading spacing is calibrated against the official TOC page.
-    #v(8pt, weak: false)
+  page-style(numbering: "I", header: [目录])[
     #heading(numbering: none, outlined: false)[目录]
-    #v(11pt)
+    // 示例中目录标题基线到首条基线 42.46pt（段后 18 磅 + 18 磅行距的首行）。
+    #v(-1.62pt)
     #set par(first-line-indent: rhythm.no-indent, leading: rhythm.toc-leading, spacing: rhythm.no-spacing, justify: false)
     #outline(depth: 3)
     #pagebreak()

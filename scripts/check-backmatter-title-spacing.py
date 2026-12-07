@@ -6,17 +6,20 @@ import sys
 import tempfile
 from pathlib import Path
 
-PDF = Path(sys.argv[1] if len(sys.argv) > 1 else "thesis.pdf")
+from pdf_pages import ROOT, find_title_page
 
-# This regression check targets the repository's sample thesis structure.
-# Update page numbers here if the sample frontmatter/chapter/backmatter sequence changes.
-TARGETS = {
-    8: "第1章",
-    12: "参考文献",
-    13: "附录A",
-    14: "致谢",
-    15: "个人简历、在读期间发表的学术成果",
-}
+PDF = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "thesis.pdf"
+
+# Page-top titles of the sample thesis; the first one is the reference position.
+# Their pages are looked up from the titles (see pdf_pages.py), so changes to
+# the sample chapters no longer require editing page numbers here.
+TARGETS = (
+    "第1章",
+    "参考文献",
+    "附录A",
+    "致谢",
+    "个人简历、在读期间发表的学术成果",
+)
 
 
 def page_words(page: int):
@@ -61,9 +64,10 @@ def heading_top(page: int, target: str) -> float:
 
 
 def main() -> int:
-    reference_top = heading_top(8, TARGETS[8])
+    pages = {target: find_title_page(PDF, target) for target in TARGETS}
+    reference_top = heading_top(pages[TARGETS[0]], TARGETS[0])
     failures = []
-    for page, target in TARGETS.items():
+    for target, page in pages.items():
         top = heading_top(page, target)
         delta = top - reference_top
         print(f"page {page:02d} {target}: top={top:.3f}pt delta={delta:+.3f}pt")

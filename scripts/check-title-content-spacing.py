@@ -1,119 +1,129 @@
 #!/usr/bin/env python3
-import html
 import re
-import subprocess
 import sys
-import tempfile
 from pathlib import Path
+from typing import NamedTuple
 
-PDF = Path(sys.argv[1] if len(sys.argv) > 1 else "thesis.pdf")
-REFERENCE = Path(sys.argv[2] if len(sys.argv) > 2 else "同济大学研究生学位论文写作参考示例.pdf")
+import pymupdf
 
-# This regression check targets the repository's sample thesis structure.
-# Update page numbers here if the sample frontmatter/chapter/backmatter sequence changes.
+from pdf_pages import ROOT, find_title_page
 
+PDF = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "thesis.pdf"
+REFERENCE = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "同济大学研究生学位论文写作参考示例.pdf"
+TOLERANCE_PT = 1.0
+# Page-top titles start in this band (text top, pt). The sample's format callouts are
+# 9pt text; titles and content are 五号 (10.5pt) or larger.
+TITLE_TOP_RANGE = (80.0, 130.0)
+MIN_TEXT_SIZE = 10.0
+CONTENT_TOP_LIMIT = 260.0
+
+# The distance from a page-top title to the first content line is compared baseline to
+# baseline (PyMuPDF span origins). Text boxes are not comparable across PDF producers:
+# their height comes from the font descriptor, and Typst writes Times New Roman / Arial
+# with the OS/2 typo ascender (0.693 / 0.728) while Word writes the hhea ascender
+# (0.891 / 0.905), so box gaps differ by about 2.4pt on identical baselines.
+#
+# Pages of the generated sample are looked up from the titles (see pdf_pages.py).
+# The official reference PDF never changes and its pages start with format
+# callouts rather than the title, so its page numbers stay fixed. The sample's
+# chapter page continues with a section heading, so the chapter title is compared
+# with the abstract page (same 三号黑体 title and 小四 20pt body).
+# (name, sample title, reference page, reference title, content x range)
 CASES = [
-    ("摘要", PDF, 4, "摘要", REFERENCE, 9, "摘要", 80, 340),
-    ("Abstract", PDF, 5, "ABSTRACT", REFERENCE, 10, "ABSTRACT", 80, 340),
-    ("正文第1章", PDF, 8, "第1章引言", REFERENCE, 12, "第1章引言", 80, 340),
-    ("参考文献", PDF, 12, "参考文献", REFERENCE, 18, "参考文献", 80, 340),
-    ("致谢", PDF, 14, "致谢", REFERENCE, 20, "致谢", 80, 340),
-    ("个人简历", PDF, 15, "个人简历、在读期间发表的学术成果", REFERENCE, 21, "个人简历、在读期间发表的学术成果", 80, 340),
+    ("摘要", "摘要", 9, "摘要", 80, 340),
+    ("Abstract", "ABSTRACT", 10, "ABSTRACT", 80, 340),
+    ("正文第1章", "第1章", 9, "摘要", 80, 340),
+    ("参考文献", "参考文献", 18, "参考文献", 80, 340),
+    ("致谢", "致谢", 20, "致谢", 80, 340),
+    ("个人简历", "个人简历、在读期间发表的学术成果", 21, "个人简历、在读期间发表的学术成果", 80, 340),
 ]
+
+
+class Span(NamedTuple):
+    x: float
+    top: float
+    bottom: float
+    baseline: float
+    text: str
 
 
 def normalize(text: str) -> str:
     return re.sub(r"\s+", "", text)
 
 
-def page_words(pdf: Path, page: int):
-    with tempfile.NamedTemporaryFile(delete=False, suffix=".html") as tmp:
-        tmp_path = Path(tmp.name)
-    try:
-        subprocess.run(
-            ["pdftotext", "-f", str(page), "-l", str(page), "-bbox-layout", str(pdf), str(tmp_path)],
-            check=True,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        text = tmp_path.read_text(errors="ignore")
-    finally:
-        tmp_path.unlink(missing_ok=True)
-
-    pattern = re.compile(
-        r'<word [^>]*xMin="([0-9.]+)" yMin="([0-9.]+)" xMax="([0-9.]+)" yMax="([0-9.]+)"[^>]*>(.*?)</word>'
-    )
-    words = []
-    for match in pattern.finditer(text):
-        x_min, y_min, x_max, y_max = map(float, match.group(1, 2, 3, 4))
-        value = html.unescape(re.sub("<.*?>", "", match.group(5)))
-        words.append((x_min, y_min, x_max, y_max, value))
-    return sorted(words, key=lambda item: (round(item[1] / 4) * 4, item[0]))
+def page_spans(pdf: Path, page: int) -> list[Span]:
+    with pymupdf.open(pdf) as doc:
+        blocks = doc[page - 1].get_text("dict")["blocks"]
+    spans = []
+    for block in blocks:
+        for line in block.get("lines", []):
+            for span in line["spans"]:
+                text = normalize(span["text"])
+                if text and span["size"] >= MIN_TEXT_SIZE:
+                    x_min, top, _x_max, bottom = span["bbox"]
+                    spans.append(Span(x_min, top, bottom, span["origin"][1], text))
+    return spans
 
 
-def title_box(words, target: str):
+def title_line(spans: list[Span], target: str) -> list[Span]:
     target = normalize(target)
-    candidates = []
-    for index in range(len(words)):
-        combined = ""
-        group = []
-        for word in words[index : index + 16]:
-            if not 80 <= word[1] <= 130:
-                continue
-            combined += normalize(word[4])
-            group.append(word)
-            if combined == target or target in combined:
-                candidates.append(group[:])
-                break
-            if not target.startswith(combined):
-                break
-    if not candidates:
-        raise AssertionError(f"could not locate title {target!r}")
-    group = max(candidates, key=lambda item: len(normalize("".join(word[4] for word in item))))
-    return min(word[1] for word in group), max(word[3] for word in group), "".join(word[4] for word in group)
+    zone = sorted(
+        (span for span in spans if TITLE_TOP_RANGE[0] <= span.top <= TITLE_TOP_RANGE[1]),
+        key=lambda span: (span.baseline, span.x),
+    )
+    for anchor in zone:
+        # Heading number runs are lowered by 0.1em, so one title line spans a few points.
+        line = sorted((span for span in zone if abs(span.baseline - anchor.baseline) < 3), key=lambda span: span.x)
+        if target in "".join(span.text for span in line):
+            return line
+    raise AssertionError(f"could not locate title {target!r}")
 
 
-def next_content(words, title, x_min: float, x_max: float):
-    _title_top, title_bottom, _title_text = title
-    candidates = []
-    for word in words:
-        wx_min, wy_min, _wx_max, wy_max, value = word
-        if wy_min <= title_bottom + 0.5 or wy_min > 260:
-            continue
-        if wx_min < x_min or wx_min > x_max:
-            continue
-        if re.fullmatch(r"[.。…]+", value.strip()):
-            continue
-        candidates.append(word)
+def title_baseline(line: list[Span]) -> float:
+    # The baseline carrying most of the title text, not the lowered number run.
+    return max(line, key=lambda span: len(span.text)).baseline
+
+
+def next_content(spans: list[Span], title: list[Span], x_min: float, x_max: float) -> tuple[float, str]:
+    title_bottom = max(span.bottom for span in title)
+    candidates = [
+        span
+        for span in spans
+        if title_bottom + 0.5 < span.top <= CONTENT_TOP_LIMIT
+        and x_min <= span.x <= x_max
+        and not re.fullmatch(r"[.。…]+", span.text)
+    ]
     if not candidates:
-        raise AssertionError(f"could not locate content below title {title[2]!r}")
-    y_min = min(word[1] for word in candidates)
-    row = [word for word in candidates if abs(word[1] - y_min) < 2]
-    return y_min, max(word[3] for word in row), "".join(word[4] for word in row)
+        raise AssertionError(f"could not locate content below title {''.join(span.text for span in title)!r}")
+    baseline = min(span.baseline for span in candidates)
+    row = sorted((span for span in candidates if abs(span.baseline - baseline) < 2), key=lambda span: span.x)
+    return baseline, "".join(span.text for span in row)
+
+
+def title_to_content(pdf: Path, page: int, title: str, x_min: float, x_max: float) -> tuple[float, str]:
+    spans = page_spans(pdf, page)
+    line = title_line(spans, title)
+    content_baseline, content_text = next_content(spans, line, x_min, x_max)
+    return content_baseline - title_baseline(line), content_text
 
 
 def main() -> int:
     failures = []
-    for name, current_pdf, current_page, current_title, ref_pdf, ref_page, ref_title, x_min, x_max in CASES:
-        current_words = page_words(current_pdf, current_page)
-        ref_words = page_words(ref_pdf, ref_page)
-        current_title_box = title_box(current_words, current_title)
-        ref_title_box = title_box(ref_words, ref_title)
-        current_next = next_content(current_words, current_title_box, x_min, x_max)
-        ref_next = next_content(ref_words, ref_title_box, x_min, x_max)
-        current_gap = current_next[0] - current_title_box[1]
-        ref_gap = ref_next[0] - ref_title_box[1]
+    for name, current_title, ref_page, ref_title, x_min, x_max in CASES:
+        current_page = find_title_page(PDF, current_title)
+        current_gap, current_next = title_to_content(PDF, current_page, current_title, x_min, x_max)
+        ref_gap, ref_next = title_to_content(REFERENCE, ref_page, ref_title, x_min, x_max)
         delta = current_gap - ref_gap
         print(
-            f"{name}: current_gap={current_gap:.3f}pt ref_gap={ref_gap:.3f}pt "
-            f"delta={delta:+.3f}pt current_next={current_next[2][:24]} ref_next={ref_next[2][:24]}"
+            f"{name}: current_baseline_gap={current_gap:.3f}pt ref_baseline_gap={ref_gap:.3f}pt "
+            f"delta={delta:+.3f}pt current_next={current_next[:24]} ref_next={ref_next[:24]}"
         )
-        if abs(delta) > 2.0:
+        if abs(delta) > TOLERANCE_PT:
             failures.append((name, delta))
 
     if failures:
         for name, delta in failures:
-            print(f"FAIL {name}: title-to-content gap differs by {delta:+.3f}pt", file=sys.stderr)
+            print(f"FAIL {name}: title-to-content baseline distance differs by {delta:+.3f}pt", file=sys.stderr)
         return 1
     return 0
 
