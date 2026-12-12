@@ -19,9 +19,11 @@
     }
     #if entries.len() > 0 {
       table(
-        columns: (1fr, 4fr),
-        stroke: 0.5pt + gray,
-        inset: 6pt,
+        columns: (auto, 1fr),
+        column-gutter: 2em,
+        align: left + top,
+        stroke: none,
+        inset: (x: 0pt, y: 6pt),
         table.header(
           [#text(font: fonts.hei)[符号]],
           [#text(font: fonts.hei)[说明]],
